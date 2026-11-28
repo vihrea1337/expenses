@@ -199,6 +199,10 @@ private fun mainMenu() = InlineKeyboardMarkup(
             InlineKeyboardButton("📊 Категории", "stats"),
             InlineKeyboardButton("🎯 Бюджет", "budget"),
         ),
+        listOf(
+            InlineKeyboardButton("🔍 Поиск", "find"),
+            InlineKeyboardButton("❓ Справка", "help"),
+        ),
     ),
 )
 
@@ -208,6 +212,9 @@ private fun handleCallback(userId: UUID, data: String?): String = when (data) {
     "total" -> totalText(userId)
     "stats" -> statsText(userId)
     "budget" -> budgetStatusText(userId)
+    // Поиску нужен текст запроса — кнопка только подсказывает, как его написать.
+    "find" -> findHintText()
+    "help" -> helpText()
     else -> "Неизвестная кнопка."
 }
 
@@ -241,10 +248,12 @@ private suspend fun answerCallback(client: HttpClient, base: String, callbackId:
  */
 private suspend fun setBotCommands(client: HttpClient, base: String) {
     val commands = listOf(
-        BotCommand("menu", "Кнопки: список, итого, категории, бюджет"),
+        BotCommand("menu", "Кнопки: список, итого, категории, бюджет, поиск"),
         BotCommand("list", "Последние траты"),
-        BotCommand("total", "Сколько потрачено"),
-        BotCommand("stats", "Траты по категориям"),
+        BotCommand("total", "Сколько потрачено: сегодня, неделя, месяц"),
+        BotCommand("stats", "Траты по категориям за месяц"),
+        BotCommand("find", "Поиск: /find кофе, /find еда, /find #тег"),
+        BotCommand("undo", "Удалить последнюю трату"),
         BotCommand("budget", "Бюджет на месяц"),
         BotCommand("token", "Токен для входа в приложение и на сайт"),
         BotCommand("link", "Привязать бот к аккаунту приложения"),
@@ -310,23 +319,78 @@ private fun handleText(user: User, text: String): String {
         }
     }
 
+    // Поиск: "/find кофе", "найти еда", "поиск #свидание" — те же правила, что на сайте (matchesQuery).
+    val findPrefixes = listOf("/find", "найти", "поиск")
+    if (lower in findPrefixes) return findHintText()
+    findPrefixes.firstOrNull { lower.startsWith("$it ") }?.let { prefix ->
+        return searchText(userId, trimmed.substring(prefix.length).trim())
+    }
+
+    // Удалить последнюю трату — если ошибся при вводе в боте.
+    if (lower == "/undo" || lower == "отмена" || lower == "отменить") return undoText(userId)
+
     return when (lower) {
         "/start", "/help", "помощь", "старт" -> helpText()
         "/list", "список", "траты" -> listText(userId)
         "/total", "итого", "сумма", "сколько" -> totalText(userId)
         "/stats", "статистика", "категории" -> statsText(userId)
         else -> {
-            val new = parseExpense(trimmed)
+            // Тег пишется через решётку в любом месте: «кино 500 #свидание».
+            val (rest, tag) = splitTag(trimmed)
+            val new = parseExpense(rest)?.copy(tag = tag)
             if (new == null) {
                 "Не понял 🤔 Напиши категорию и сумму, например: кофе 200\n(справка — /help)"
             } else {
                 val saved = ExpenseRepository.add(userId, new)
                 // Обобщённую категорию проставит ИИ в фоне.
                 Classifier.scheduleClassification(saved.id, saved.category)
-                "✅ Записал: ${saved.category} — ${formatMoney(saved.amount)} ₽"
+                val tagText = saved.tag?.let { " #$it" } ?: ""
+                "✅ Записал: ${saved.category} — ${formatMoney(saved.amount)} ₽$tagText\n" +
+                    "Категорию определит ИИ (видно в /list). Ошибся — /undo"
             }
         }
     }
+}
+
+/** Подсказка, как искать (кнопка «🔍 Поиск» и команда без запроса). */
+private fun findHintText(): String = """
+    🔍 Напиши, что найти:
+    найти кофе — по названию
+    найти еда — по категории
+    найти #свидание — по тегу
+    (то же самое: /find кофе)
+""".trimIndent()
+
+/** Результат поиска: сколько найдено, на какую сумму, и последние совпадения. */
+private fun searchText(userId: UUID, query: String): String {
+    if (query.isBlank()) return findHintText()
+    val found = ExpenseRepository.all(userId)
+        .filter { matchesQuery(it, query) }
+        .sortedByDescending { it.createdAt }
+    if (found.isEmpty()) return "По запросу «$query» ничего не нашлось."
+    val shown = found.take(15)
+    val lines = shown.joinToString("\n") { expenseLine(it) }
+    val tail = if (found.size > shown.size) "\n… показаны ${shown.size} из ${found.size}" else ""
+    return "🔍 «$query»: ${found.size} трат на ${formatMoney(found.sumOf { it.amount })} ₽\n\n$lines$tail"
+}
+
+/** Удалить самую свежую трату пользователя (мягкое удаление — как кнопка ✕ на сайте). */
+private fun undoText(userId: UUID): String {
+    val last = ExpenseRepository.all(userId).maxByOrNull { it.createdAt }
+        ?: return "Удалять нечего — трат пока нет."
+    val ok = ExpenseRepository.delete(userId, UUID.fromString(last.id))
+    return if (ok) {
+        "🗑 Удалил: ${last.category} — ${formatMoney(last.amount)} ₽ (${formatDate(last.createdAt)})"
+    } else {
+        "Не получилось удалить, попробуй ещё раз."
+    }
+}
+
+/** Строка траты в списках: «• кофе — 200 ₽ · еда #тег (28.11 08:13)». */
+private fun expenseLine(e: Expense): String {
+    val group = e.categoryGroup?.let { " · $it" } ?: ""
+    val tag = e.tag?.let { " #$it" } ?: ""
+    return "• ${e.category} — ${formatMoney(e.amount)} ₽$group$tag (${formatDate(e.createdAt)})"
 }
 
 /** Текст справки (/help, /start). */
@@ -336,12 +400,15 @@ private fun helpText(): String = """
     Просто напиши категорию и сумму, например:
     кофе 200
     такси до дома 350
+    кино 500 #свидание — с тегом
 
     Команды:
-    /menu — кнопки (список, итого, категории, бюджет)
+    /menu — кнопки (список, итого, категории, бюджет, поиск)
     /list — последние траты
-    /total — сколько потрачено
-    /stats — траты по категориям
+    /total — сколько потрачено: сегодня, неделя, месяц
+    /stats — траты по категориям за месяц
+    /find — поиск: найти кофе, найти еда, найти #тег
+    /undo — удалить последнюю трату
     /budget — бюджет на месяц (задать: бюджет 30000)
     /token — токен для входа в приложение/на сайт
     /link — привязать бот к аккаунту (/link токен)
@@ -364,29 +431,55 @@ private fun listText(userId: UUID): String {
     val all = ExpenseRepository.all(userId).sortedByDescending { it.createdAt }
     if (all.isEmpty()) return "Пока трат нет. Напиши, например: кофе 200"
     val shown = all.take(10)
-    val lines = shown.joinToString("\n") { e ->
-        "• ${e.category} — ${formatMoney(e.amount)} ₽ (${formatDate(e.createdAt)})"
-    }
+    val lines = shown.joinToString("\n") { expenseLine(it) }
     val tail = if (all.size > shown.size) "\n… показаны ${shown.size} из ${all.size}" else ""
     return "Последние траты:\n$lines$tail"
 }
 
-/** Сумма всех трат и отдельно за сегодня. */
+/** Дата траты (без времени) или null, если строка не разобралась. */
+private fun expenseDate(e: Expense): LocalDate? = runCatching { LocalDate.parse(e.createdAt.take(10)) }.getOrNull()
+
+/**
+ * Итоги по периодам — те же, что на сайте: сегодня, неделя (последние 7 дней),
+ * текущий календарный месяц (как в бюджете) и за всё время.
+ */
 private fun totalText(userId: UUID): String {
     val all = ExpenseRepository.all(userId)
     if (all.isEmpty()) return "Пока трат нет. Напиши, например: кофе 200"
-    val total = all.sumOf { it.amount }
     val today = LocalDate.now()
-    val todayTotal = all
-        .filter { runCatching { LocalDate.parse(it.createdAt.take(10)) == today }.getOrDefault(false) }
-        .sumOf { it.amount }
-    return "Всего: ${formatMoney(total)} ₽ за ${all.size} трат.\nСегодня: ${formatMoney(todayTotal)} ₽"
+    val weekStart = today.minusDays(6)
+    fun sum(pred: (LocalDate) -> Boolean) = all.filter { e -> expenseDate(e)?.let(pred) ?: false }
+    val day = sum { it == today }
+    val week = sum { !it.isBefore(weekStart) }
+    val month = sum { it.year == today.year && it.monthValue == today.monthValue }
+    fun line(title: String, list: List<Expense>) = "$title: ${formatMoney(list.sumOf { it.amount })} ₽ (${list.size} трат)"
+    return listOf(
+        "💰 Потрачено",
+        line("Сегодня", day),
+        line("За 7 дней", week),
+        line("В ${monthName(today)}", month),
+        line("Всего", all),
+    ).joinToString("\n")
 }
 
-/** Разбивка трат по обобщённым категориям (от ИИ) с суммой и долей в процентах. */
+/** «ноябре», «марте» — месяц в предложном падеже для «В ноябре». */
+private fun monthName(d: LocalDate): String = listOf(
+    "январе", "феврале", "марте", "апреле", "мае", "июне",
+    "июле", "августе", "сентябре", "октябре", "ноябре", "декабре",
+)[d.monthValue - 1]
+
+/**
+ * Разбивка трат по обобщённым категориям (от ИИ) с суммой и долей в процентах — за текущий
+ * месяц, как на сайте по умолчанию. Если в этом месяце трат ещё нет — за всё время.
+ */
 private fun statsText(userId: UUID): String {
-    val all = ExpenseRepository.all(userId)
-    if (all.isEmpty()) return "Пока трат нет. Напиши, например: кофе 200"
+    val everything = ExpenseRepository.all(userId)
+    if (everything.isEmpty()) return "Пока трат нет. Напиши, например: кофе 200"
+    val today = LocalDate.now()
+    val thisMonth = everything.filter { e ->
+        expenseDate(e)?.let { it.year == today.year && it.monthValue == today.monthValue } ?: false
+    }
+    val (all, period) = if (thisMonth.isNotEmpty()) thisMonth to "в ${monthName(today)}" else everything to "за всё время"
     val total = all.sumOf { it.amount }
     val byGroup = all
         .groupBy { it.categoryGroup ?: "без категории" }
@@ -397,7 +490,7 @@ private fun statsText(userId: UUID): String {
         val percent = if (total > 0) Math.round(sum / total * 100) else 0
         "• $group — ${formatMoney(sum)} ₽ ($percent%)"
     }
-    return "Траты по категориям (всего ${formatMoney(total)} ₽):\n$lines"
+    return "📊 Траты по категориям $period (всего ${formatMoney(total)} ₽):\n$lines"
 }
 
 /** Статус месячного бюджета: лимит, потрачено в этом месяце, остаток/перерасход. */
@@ -428,9 +521,17 @@ private fun currentMonthSpent(userId: UUID): Double {
         .sumOf { it.amount }
 }
 
-/** 200.0 -> "200", 149.5 -> "149.5" (убираем лишний ".0"). */
-private fun formatMoney(v: Double): String =
-    if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()
+/**
+ * 200.0 -> "200", 149.5 -> "149,5", 70027.0 -> "70 027" — как на сайте: разряды через
+ * неразрывный пробел (число не разорвётся переносом строки), копейки — только если есть.
+ */
+internal fun formatMoney(v: Double): String {
+    val rounded = Math.round(v * 100) / 100.0
+    val whole = kotlin.math.floor(rounded).toLong()
+    val grouped = whole.toString().reversed().chunked(3).joinToString(" ").reversed()
+    val cents = Math.round((rounded - whole) * 100)
+    return if (cents == 0L) grouped else grouped + "," + cents.toString().padStart(2, '0').trimEnd('0')
+}
 
 /** ISO-строка времени -> "18.07 04:27". */
 private fun formatDate(iso: String): String =
