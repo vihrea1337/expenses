@@ -11,195 +11,318 @@
             --text: #1a1a1a;
             --muted: #6b7280;
             --accent: #2e7d32;
+            --accent-soft: #e6f2e7;
+            --accent-text: #2e7d32; /* зелёный для текста: в тёмной теме светлее, иначе плохо читается */
             --border: #e3e5e8;
             --danger: #c0392b;
+            --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .06);
         }
         @media (prefers-color-scheme: dark) {
             :root {
                 --bg: #16181c; --card: #22262c; --text: #e8eaed;
-                --muted: #9aa0a6; --border: #333840;
+                --muted: #9aa0a6; --border: #333840; --accent-soft: #1f3322; --accent-text: #7cc47f;
+                --shadow: none;
             }
         }
         * { box-sizing: border-box; }
         body {
-            margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+            margin: 0; background: var(--bg); color: var(--text);
             font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-            display: flex; justify-content: center;
+            font-variant-numeric: tabular-nums; /* цифры одной ширины — суммы ровнее в столбик */
         }
-        .wrap { width: 100%; max-width: 560px; }
-        h1 { font-size: 22px; margin: 8px 0 16px; }
+        a { color: inherit; }
+
+        /* ---------- Шапка: закреплена сверху, ссылки всегда под рукой ---------- */
+        .topbar {
+            position: sticky; top: 0; z-index: 20;
+            background: color-mix(in srgb, var(--bg) 88%, transparent);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border);
+        }
+        .topbar-in {
+            max-width: 1120px; margin: 0 auto; padding: 10px 16px;
+            display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+        }
+        .brand { font-size: 18px; font-weight: 700; white-space: nowrap; }
+        .nav { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
+        .nav a {
+            text-decoration: none; color: var(--muted); font-size: 14px;
+            padding: 6px 10px; border-radius: 8px;
+        }
+        .nav a:hover { background: var(--card); color: var(--text); }
+        /* На узком экране: лого и пользователь в первой строке, ссылки — второй строкой с прокруткой вбок. */
+        @media (max-width: 699px) {
+            .topbar-in { gap: 6px 12px; padding: 8px 12px; }
+            .user { margin-left: auto; }
+            .nav { order: 3; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; margin: 0 -6px; }
+            .nav a { white-space: nowrap; padding: 4px 8px; }
+            .user #who { display: none; }
+        }
+        .user { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+        .user .avatar {
+            width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff;
+            display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px;
+        }
+
+        /* ---------- Раскладка ---------- */
+        main { max-width: 1120px; margin: 0 auto; padding: 16px; }
+        .layout { display: grid; gap: 16px; grid-template-columns: 1fr; }
+        @media (min-width: 900px) {
+            .layout { grid-template-columns: 400px 1fr; align-items: start; }
+            /* Левая колонка (ввод + аналитика) прилипает при прокрутке длинного списка. */
+            .side { position: sticky; top: 72px; max-height: calc(100vh - 88px); overflow: auto; padding-bottom: 4px; }
+        }
+        /* На телефоне колонки «растворяются», и блоки встают в удобном порядке:
+           ввод → бюджет → список трат → аналитика (а не список в самом низу). */
+        @media (max-width: 899px) {
+            .layout > .side { display: contents; }
+            #addCard { order: 1; } #budget { order: 2; } .feed { order: 3; } #breakdown { order: 4; } #trend { order: 5; }
+        }
+        .side, .feed { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
         .card {
             background: var(--card); border: 1px solid var(--border);
-            border-radius: 12px; padding: 16px; margin-bottom: 16px;
+            border-radius: 14px; padding: 16px; box-shadow: var(--shadow);
         }
+        .card-title { font-weight: 600; font-size: 15px; }
+        .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+
         form { display: flex; flex-wrap: wrap; gap: 8px; }
         input {
-            padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
-            background: transparent; color: var(--text); font-size: 15px;
+            padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+            background: transparent; color: var(--text); font-size: 15px; min-width: 0;
         }
+        input:focus { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); border-color: var(--accent); }
         #category { flex: 1 1 160px; }
         #amount { width: 110px; }
-        #note { flex: 1 1 100%; }
-        #tag { flex: 1 1 100%; }
+        #note, #tag { flex: 1 1 140px; }
         #token { flex: 1 1 100%; }
-        #tagFilter {
-            padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;
-            background: transparent; color: var(--text); font-size: 13px; flex: 1;
-        }
         button {
-            padding: 10px 16px; border: none; border-radius: 8px; cursor: pointer;
+            padding: 10px 16px; border: none; border-radius: 10px; cursor: pointer;
             background: var(--accent); color: #fff; font-size: 15px; font-weight: 600;
         }
         button:disabled { opacity: .6; cursor: default; }
         #addBtn, #loginBtn { flex: 1 1 100%; }
-        .hint { color: var(--muted); font-size: 13px; margin-top: 8px; }
-        .topbar { display: flex; align-items: center; justify-content: space-between; }
         .linkbtn {
-            background: transparent; color: var(--muted); font-weight: 400;
-            font-size: 13px; padding: 4px 8px;
+            background: transparent; color: var(--muted); font-weight: 500;
+            font-size: 13px; padding: 6px 8px;
         }
-        .periods { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-        .periods button {
-            flex: 1; background: var(--card); color: var(--text);
-            border: 1px solid var(--border); font-weight: 500; padding: 8px 10px;
+        .linkbtn:hover { color: var(--text); }
+        .hint { color: var(--muted); font-size: 13px; margin-top: 8px; }
+        .error { color: var(--danger); font-size: 13px; min-height: 0; }
+        .error:not(:empty) { margin-top: 8px; }
+        .hidden { display: none !important; }
+
+        /* ---------- Панель фильтров (период, тег, вид списка) ---------- */
+        .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .seg {
+            display: inline-flex; background: var(--card); border: 1px solid var(--border);
+            border-radius: 10px; padding: 3px; gap: 2px;
         }
-        .periods button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-        .total { font-size: 15px; color: var(--muted); margin: 4px 2px 12px; }
-        .total b { color: var(--text); font-size: 18px; }
-        .bd-title { font-weight: 600; margin-bottom: 8px; }
-        .bd-row { padding: 8px 2px; }
-        .bd-head { display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 4px; gap: 8px; }
+        .seg button {
+            background: transparent; color: var(--muted); font-weight: 500;
+            font-size: 14px; padding: 6px 12px; border-radius: 8px;
+        }
+        .seg button.active { background: var(--accent); color: #fff; }
+        #tagFilter { flex: 1 1 160px; padding: 8px 12px; font-size: 14px; background: var(--card); }
+
+        /* ---------- Плашки с итогами ---------- */
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); }
+        .stat .label { font-size: 12px; color: var(--muted); }
+        .stat .value { font-size: 20px; font-weight: 700; margin-top: 4px; white-space: nowrap; }
+
+        /* ---------- Бюджет ---------- */
+        .bar { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+        .bar > div { height: 100%; border-radius: 4px; background: var(--accent); }
+        .budget-nums { display: flex; justify-content: space-between; font-size: 14px; margin: 8px 0 0; color: var(--muted); }
+        .budget-big { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+        .budget-big span { font-size: 14px; font-weight: 400; color: var(--muted); }
+
+        /* ---------- Кольцевая диаграмма ---------- */
+        .bd-row { padding: 6px 2px; }
+        .bd-head { display: flex; justify-content: space-between; font-size: 14px; gap: 8px; }
         .bd-head span:last-child { color: var(--muted); white-space: nowrap; }
-        .bd-bar { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
-        .bd-bar > div { height: 100%; background: var(--accent); }
-        .donut { width: 170px; height: 170px; border-radius: 50%; margin: 8px auto 16px; position: relative; }
+        .donut { width: 170px; height: 170px; border-radius: 50%; margin: 4px auto 12px; position: relative; }
         .donut-hole {
             position: absolute; inset: 34px; border-radius: 50%; background: var(--card);
-            display: flex; align-items: center; justify-content: center;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
         }
-        .donut-hole span { font-weight: 600; font-size: 15px; }
-        .dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 8px; vertical-align: middle; }
-        .row {
-            display: flex; align-items: center; gap: 12px;
-            padding: 12px 4px; border-bottom: 1px solid var(--border);
-        }
-        .row:last-child { border-bottom: none; }
-        .row .info { flex: 1; min-width: 0; }
-        .row .cat { font-size: 16px; }
-        .row .date { font-size: 12px; color: var(--muted); margin-top: 2px; }
-        .row .amt { font-size: 16px; font-weight: 600; white-space: nowrap; }
-        .del {
-            background: transparent; color: var(--danger); font-size: 18px;
-            padding: 4px 8px; font-weight: 400;
-        }
-        .edit {
-            background: transparent; color: var(--muted); font-size: 16px;
-            padding: 4px 8px; font-weight: 400;
-        }
-        .empty { color: var(--muted); text-align: center; padding: 24px 0; }
-        .error { color: var(--danger); margin: 8px 2px; min-height: 18px; }
-        .who { color: var(--muted); font-size: 13px; margin-top: 2px; }
-        /* График «по времени»: одна серия столбиков одного акцентного цвета. */
-        .trend-bars { display: flex; align-items: flex-end; gap: 2px; height: 120px; margin-top: 8px; }
-        .tbar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
-        .tbar-fill { width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; }
-        .trend-labels { display: flex; gap: 2px; margin-top: 4px; }
-        .trend-labels span {
-            flex: 1; text-align: center; font-size: 11px; color: var(--muted);
-            white-space: nowrap; overflow: hidden;
-        }
-        .hidden { display: none; }
-        .footer-links { text-align: center; color: var(--muted); font-size: 13px; margin: 8px 0 24px; }
-        .footer-links a { color: var(--muted); }
-        /* Подсказка при наведении на сектор кольцевой диаграммы — следует за курсором. */
+        .donut-hole b { font-size: 16px; }
+        .donut-hole small { color: var(--muted); font-size: 11px; }
+        .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: middle; }
         .donut-tip {
-            position: fixed; pointer-events: none; z-index: 10;
+            position: fixed; pointer-events: none; z-index: 30;
             background: var(--card); border: 1px solid var(--border); border-radius: 6px;
             padding: 4px 8px; font-size: 13px; box-shadow: 0 2px 6px rgba(0, 0, 0, .2);
+        }
+
+        /* ---------- График по времени ---------- */
+        .trend-bars { display: flex; align-items: flex-end; gap: 2px; height: 120px; margin-top: 8px; }
+        .tbar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+        .tbar-fill { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 0; }
+        .tbar:hover .tbar-fill { opacity: .75; }
+        .trend-labels { display: flex; gap: 2px; margin-top: 4px; }
+        .trend-labels span { flex: 1; text-align: center; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+
+        /* ---------- Список трат ---------- */
+        .list-card { padding: 4px 16px 8px; }
+        .day-head {
+            display: flex; justify-content: space-between; align-items: baseline;
+            padding: 14px 4px 6px; font-size: 13px; font-weight: 600; color: var(--muted);
+            border-bottom: 1px solid var(--border);
+        }
+        .day-head b { color: var(--text); font-size: 14px; }
+        .row {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 4px; border-bottom: 1px solid var(--border); border-radius: 8px;
+        }
+        .group:last-child .row:last-child, .row:last-child { border-bottom: none; }
+        .icon {
+            width: 38px; height: 38px; flex: none; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center; font-size: 19px;
+        }
+        .row .info { flex: 1; min-width: 0; }
+        .row .cat { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .row .meta { font-size: 12px; color: var(--muted); margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .row .amt { font-size: 15px; font-weight: 600; white-space: nowrap; }
+        .chip { padding: 1px 7px; border-radius: 999px; font-size: 11px; background: var(--bg); border: 1px solid var(--border); }
+        .chip.tag { color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft); }
+        .chip.ai { color: var(--accent-text); border-color: color-mix(in srgb, var(--accent-text) 40%, transparent); animation: pulse 1.2s ease-in-out infinite; }
+        @keyframes pulse { 50% { opacity: .35; } }
+        .row .actions { display: flex; opacity: .35; transition: opacity .15s; }
+        .row:hover .actions, .row:focus-within .actions { opacity: 1; }
+        @media (hover: none) { .row .actions { opacity: 1; } }
+        .actions button { background: transparent; color: var(--muted); font-size: 15px; padding: 4px 6px; font-weight: 400; }
+        .actions .del:hover { color: var(--danger); }
+        /* Подсветка строки, когда ИИ только что проставил категорию или пришла новая трата. */
+        .row.flash { animation: flash 2.2s ease-out; }
+        @keyframes flash { 0% { background: color-mix(in srgb, var(--accent) 22%, transparent); } 100% { background: transparent; } }
+
+        /* Вид «по категориям»: раскрывающиеся группы. */
+        details.cgroup { border-bottom: 1px solid var(--border); }
+        details.cgroup:last-child { border-bottom: none; }
+        details.cgroup summary {
+            list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 12px 4px;
+        }
+        details.cgroup summary::-webkit-details-marker { display: none; }
+        details.cgroup summary .info { flex: 1; min-width: 0; }
+        details.cgroup summary .name { font-weight: 600; font-size: 15px; }
+        details.cgroup summary .name::first-letter { text-transform: uppercase; }
+        details.cgroup summary .bar { margin-top: 6px; height: 6px; }
+        details.cgroup summary .sum { text-align: right; white-space: nowrap; }
+        details.cgroup summary .sum small { display: block; color: var(--muted); font-size: 12px; }
+        details.cgroup .chev { color: var(--muted); transition: transform .15s; }
+        details.cgroup[open] .chev { transform: rotate(90deg); }
+        details.cgroup .inner { padding-left: 50px; }
+
+        .more { width: 100%; margin: 8px 0 4px; background: var(--bg); color: var(--text); border: 1px solid var(--border); font-weight: 500; }
+        .empty { color: var(--muted); text-align: center; padding: 28px 0; }
+
+        /* Экран входа. */
+        .login { max-width: 420px; margin: 48px auto; }
+        .login h2 { margin: 0 0 4px; font-size: 20px; }
+
+        /* Всплывающее уведомление внизу экрана. */
+        .toast {
+            position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 40;
+            background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px;
+            font-size: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); max-width: calc(100% - 32px);
         }
     </style>
 </head>
 <body>
-<div class="wrap">
-    <div class="topbar">
-        <div>
-            <h1>💸 Мои траты</h1>
-            <div class="who hidden" id="who"></div>
+<!-- Шапка: ссылки на страницы сайта всегда видны сверху (раньше были в подвале под всем списком). -->
+<header class="topbar">
+    <div class="topbar-in">
+        <div class="brand">💸 Мои траты</div>
+        <nav class="nav">
+            <a href="./install.html">📱 Приложение</a>
+            <a href="./privacy.html">Конфиденциальность</a>
+            <a href="./terms.html">Условия</a>
+        </nav>
+        <div class="user hidden" id="userBox">
+            <span class="avatar" id="avatar"></span>
+            <span id="who"></span>
+            <button id="logoutBtn" class="linkbtn" type="button" title="Выйти и ввести другой токен">Выйти</button>
         </div>
-        <button id="logoutBtn" class="linkbtn hidden" type="button">Сменить токен</button>
     </div>
+</header>
 
+<main>
     <!-- Экран входа: показывается, пока не введён верный токен. -->
-    <div class="card" id="loginCard">
+    <div class="card login" id="loginCard">
+        <h2>Вход</h2>
+        <div class="hint" style="margin:0 0 12px">Введите токен аккаунта — тот же, что в приложении и боте.</div>
         <form id="loginForm">
             <input id="token" type="password" placeholder="Токен доступа" required>
             <button id="loginBtn" type="submit">Войти</button>
         </form>
         <div class="error" id="loginError"></div>
-        <div class="hint">Нет аккаунта? Создай новый — получишь токен для входа.</div>
+        <div class="hint">Нет аккаунта? Создайте новый — получите токен для входа.</div>
         <button id="registerBtn" type="button" style="width:100%;margin-top:8px">Зарегистрироваться</button>
     </div>
 
     <!-- Основной интерфейс: показывается после входа. -->
     <div id="appArea" class="hidden">
-        <div class="card">
-            <form id="addForm">
-                <input id="category" placeholder="Категория (напр. кофе)" required>
-                <input id="amount" placeholder="Сумма" inputmode="decimal" required>
-                <input id="note" placeholder="Заметка (необязательно)">
-                <input id="tag" placeholder="Тег (необязательно, напр. поездка)">
-                <button id="addBtn" type="submit">Добавить трату</button>
-            </form>
-            <div class="error" id="error"></div>
-        </div>
+        <div class="layout">
+            <!-- Левая колонка: ввод, бюджет, аналитика -->
+            <div class="side">
+                <div class="card" id="addCard">
+                    <div class="card-head"><span class="card-title">Новая трата</span></div>
+                    <form id="addForm">
+                        <input id="category" placeholder="Что купили (напр. кофе)" required>
+                        <input id="amount" placeholder="Сумма" inputmode="decimal" required>
+                        <input id="note" placeholder="Заметка">
+                        <input id="tag" placeholder="Тег (напр. поездка)">
+                        <button id="addBtn" type="submit">Добавить</button>
+                    </form>
+                    <div class="error" id="error"></div>
+                </div>
 
-        <div class="card" id="budget"></div>
+                <div class="card" id="budget"></div>
+                <div class="card hidden" id="breakdown"></div>
+                <div class="card hidden" id="trend"></div>
+            </div>
 
-        <!-- Фильтр по тегу: пустой — без фильтра, иначе список запрашивается заново
-             через GET /api/expenses?tag=... (см. load()). -->
-        <div style="display:flex; gap:8px; margin: 0 2px 12px;">
-            <input id="tagFilter" placeholder="Фильтр по тегу">
-        </div>
+            <!-- Правая колонка: фильтры, итоги, список -->
+            <div class="feed">
+                <div class="controls">
+                    <div class="seg" id="periods">
+                        <button type="button" data-period="today">Сегодня</button>
+                        <button type="button" data-period="week">Неделя</button>
+                        <button type="button" data-period="month" class="active">Месяц</button>
+                        <button type="button" data-period="all">Всё</button>
+                    </div>
+                    <!-- Поиск — на клиенте, по уже загруженным тратам (см. matchesTagFilter() и applyView()). -->
+                    <input id="tagFilter" type="search" placeholder="🔍 Поиск: кофе, еда, #тег">
+                </div>
 
-        <div class="periods" id="periods">
-            <button type="button" data-period="today">Сегодня</button>
-            <button type="button" data-period="week">Неделя</button>
-            <button type="button" data-period="month" class="active">Месяц</button>
-            <button type="button" data-period="all">Всё</button>
-        </div>
+                <div class="stats" id="stats"></div>
 
-        <div class="total" id="total"></div>
-
-        <div style="text-align:right;margin:-6px 2px 12px">
-            <button id="csvBtn" class="linkbtn" type="button">⭳ Скачать CSV</button>
-        </div>
-
-        <div class="card hidden" id="breakdown"></div>
-
-        <div class="card hidden" id="trend"></div>
-
-        <div class="card" id="list">
-            <div class="empty">Загрузка…</div>
+                <div class="card list-card">
+                    <div class="card-head" style="margin:10px 0 0">
+                        <div class="seg" id="groupBy">
+                            <button type="button" data-group="day" class="active">По дням</button>
+                            <button type="button" data-group="category">По категориям</button>
+                        </div>
+                        <button id="csvBtn" class="linkbtn" type="button">⭳ CSV</button>
+                    </div>
+                    <div id="list"><div class="empty">Загрузка…</div></div>
+                </div>
+            </div>
         </div>
     </div>
-
-    <!-- Подвал: ссылки на информационные страницы (статика рядом, см. legal.css).
-         Виден всегда — и на экране входа, и после него. -->
-    <div class="footer-links">
-        <a href="./install.html">📱 Скачать приложение</a> ·
-        <a href="./privacy.html">Конфиденциальность</a> ·
-        <a href="./terms.html">Условия</a>
-    </div>
-</div>
+</main>
 
 <!-- Подсказка над сектором donut-диаграммы при наведении мышью (JS двигает и заполняет её). -->
 <div class="donut-tip hidden" id="donutTip"></div>
+<div class="toast hidden" id="toast"></div>
 
 <script>
     const API = '/api/expenses';
     const errorEl = document.getElementById('error');
     const listEl = document.getElementById('list');
-    const totalEl = document.getElementById('total');
     const breakdownEl = document.getElementById('breakdown');
     const loginCard = document.getElementById('loginCard');
     const appArea = document.getElementById('appArea');
@@ -207,9 +330,22 @@
 
     let allData = [];            // ВСЯ история трат с сервера, без фильтра по периоду/тегу
     let currentPeriod = 'month'; // выбранный период: today | week | month | all
+    let groupBy = 'day';         // вид списка: day (по дням) | category (по категориям)
     let budgetValue = null;      // месячный бюджет (null — не задан)
     let tagFilter = '';          // текущий фильтр по тегу (пусто — без фильтра); только для
                                   // списка/аналитики, бюджет считается по allData напрямую
+    let visibleDays = 7;         // сколько дней показывать в виде «по дням» (дальше — «Показать ещё»)
+    let lastSignature = '';      // «отпечаток» последних данных — не перерисовываем, если ничего не изменилось
+
+    // --- Живое обновление ---
+    // ИИ проставляет обобщённую категорию В ФОНЕ, через секунду-две после сохранения траты
+    // (Classifier.scheduleClassification на сервере). Поэтому после добавления/правки мы
+    // запоминаем id траты в pendingIds и коротко опрашиваем сервер, пока категория не придёт.
+    const pendingIds = new Set();
+    const flashIds = new Set();   // строки, которые нужно подсветить при следующей отрисовке
+    let pollTimer = null;
+    let pollTries = 0;
+    let pollMaxTries = 12;        // 12 × 1,5 с = 18 с — с запасом на медленный ответ ИИ
 
     // --- Токен доступа хранится в localStorage этого браузера ---
     function getToken() { return localStorage.getItem('apiToken') || ''; }
@@ -222,27 +358,27 @@
         loginError.textContent = msg || '';
         loginCard.classList.remove('hidden');
         appArea.classList.add('hidden');
-        document.getElementById('logoutBtn').classList.add('hidden');
-        document.getElementById('who').classList.add('hidden');
+        document.getElementById('userBox').classList.add('hidden');
+        allData = []; lastSignature = '';
     }
     function showApp() {
         loginCard.classList.add('hidden');
         appArea.classList.remove('hidden');
-        document.getElementById('logoutBtn').classList.remove('hidden');
         loadMe(); // подтянуть имя вошедшего пользователя в шапку
     }
 
-    // Узнать имя текущего пользователя (/api/me) и показать его под заголовком.
+    // Узнать имя текущего пользователя (/api/me) и показать его в шапке.
     async function loadMe() {
-        const el = document.getElementById('who');
+        const box = document.getElementById('userBox');
         try {
             const res = await apiFetch('/api/me');
-            if (!res.ok) { el.classList.add('hidden'); return; }
+            if (!res.ok) { box.classList.add('hidden'); return; }
             const me = await res.json();
-            el.textContent = 'Вошёл как: ' + me.name;
-            el.classList.remove('hidden');
+            document.getElementById('who').textContent = me.name;
+            document.getElementById('avatar').textContent = (me.name || '?').trim().charAt(0).toUpperCase();
+            box.classList.remove('hidden');
         } catch (e) {
-            el.classList.add('hidden'); // 401 обработает apiFetch (покажет вход)
+            box.classList.add('hidden'); // 401 обработает apiFetch (покажет вход)
         }
     }
 
@@ -260,7 +396,19 @@
         return res;
     }
 
-    function money(v) { return Number.isInteger(v) ? String(v) : String(v); }
+    // Сумма по-русски: 54 511 ₽, копейки — только если есть (1 250,5).
+    function money(v) {
+        return Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+    }
+
+    let toastTimer = null;
+    function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
 
     // Категориальная палитра (референс dataviz-гайда): 8 оттенков в фиксированном порядке под
     // светлую/тёмную тему; цвет закреплён за категорией. Остальное («прочее», «без категории») — серый.
@@ -273,12 +421,35 @@
         if (i >= 0) return (dark ? CAT_HUES_DARK : CAT_HUES_LIGHT)[i];
         return dark ? '#6b7280' : '#9aa0a6';
     }
+    // Значок группы — второй признак категории помимо цвета (не только цветом различаем).
+    const CAT_ICON = {
+        'еда': '🍔', 'транспорт': '🚌', 'дом': '🏠', 'развлечения': '🎬', 'здоровье': '💊',
+        'одежда': '👕', 'связь': '📱', 'подарки': '🎁', 'прочее': '📦',
+    };
+    function catIcon(group) { return group ? (CAT_ICON[group] || '📦') : '⏳'; }
 
-    function fmtDate(iso) {
+    const pad = (n) => String(n).padStart(2, '0');
+    function fmtTime(iso) {
+        const d = new Date(iso);
+        if (isNaN(d)) return iso.slice(11, 16);
+        return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function fmtDateTime(iso) {
         const d = new Date(iso);
         if (isNaN(d)) return iso.slice(0, 16);
-        const p = (n) => String(n).padStart(2, '0');
-        return `${p(d.getDate())}.${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+        return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${fmtTime(iso)}`;
+    }
+    // Ключ дня (для группировки) и человеческая подпись: «Сегодня», «Вчера», «пт, 21 ноября».
+    function dayKey(iso) { const d = new Date(iso); return isNaN(d) ? iso.slice(0, 10) : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+    function dayLabel(iso) {
+        const d = new Date(iso); if (isNaN(d)) return iso.slice(0, 10);
+        const day0 = new Date(d); day0.setHours(0, 0, 0, 0);
+        const diff = Math.round((startOfToday() - day0) / 86400000);
+        const nice = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+        if (diff === 0) return 'Сегодня, ' + nice;
+        if (diff === 1) return 'Вчера, ' + nice;
+        const s = d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' });
+        return s.charAt(0).toUpperCase() + s.slice(1); // «Чт, 26 ноября»
     }
 
     // Начало сегодняшнего дня (00:00) — от него отсчитываем периоды.
@@ -295,46 +466,102 @@
         start.setDate(start.getDate() - (currentPeriod === 'week' ? 6 : 29));
         return d >= start;
     }
+    function periodDays() { return { today: 1, week: 7, month: 30 }[currentPeriod] || null; }
 
-    // Совпадает ли трата с текущим фильтром по тегу. Пусто — фильтр не задан, проходит всё.
-    // Без учёта регистра — так же, как на сервере GET /api/expenses?tag= (ExpenseRepository.all).
+    // Поиск по тратам (поле «🔍 Поиск»): без учёта регистра и по части слова — в названии траты,
+    // категории от ИИ, теге и заметке. Запрос с «#» в начале ищет только по тегам («#свид» → «свидание»).
+    // Раньше здесь был фильтр строго по тегу целиком — «еда» или «транспорт» (это категории) не находились.
     function matchesTagFilter(e) {
         if (!tagFilter) return true;
-        return (e.tag || '').toLowerCase() === tagFilter.toLowerCase();
+        const q = tagFilter.toLowerCase();
+        if (q.startsWith('#')) {
+            const t = q.slice(1);
+            return !!e.tag && (t === '' || e.tag.toLowerCase().includes(t));
+        }
+        return [e.category, e.categoryGroup, e.tag, e.note]
+            .some((v) => v && v.toLowerCase().includes(q));
     }
 
-    async function load() {
-        errorEl.textContent = '';
+    // Загрузить траты и бюджет. silent — фоновое обновление: без сообщений об ошибках и
+    // без перерисовки, если данные не изменились (чтобы список не «мигал» и не сбрасывался).
+    async function load({ silent = false } = {}) {
+        if (!silent) errorEl.textContent = '';
         try {
             // Всегда грузим ПОЛНУЮ историю (без tag в запросе) — фильтр по тегу применяется
-            // на клиенте, в applyView(), точно так же, как период. Если бы вместо этого мы
-            // запрашивали GET /api/expenses?tag=... и клали результат прямо в allData, карточка
-            // "Бюджет на месяц" (она читает allData напрямую, без tag-фильтра) считала бы
-            // "потрачено за месяц" только по тратам с этим тегом — вводя в заблуждение
-            // (кажется, что бюджет почти не тронут, хотя реально потрачено намного больше).
+            // на клиенте, в applyView(), точно так же, как период. Иначе карточка «Бюджет на месяц»
+            // (она читает allData напрямую) считала бы «потрачено за месяц» только по тегу.
             const res = await apiFetch(API);
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
             data.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-            allData = data;
             const bRes = await apiFetch('/api/budget');
-            budgetValue = bRes.ok ? (await bRes.json()).monthlyBudget : null;
+            const budget = bRes.ok ? (await bRes.json()).monthlyBudget : null;
+
+            const signature = JSON.stringify(data) + '|' + budget;
+            if (signature === lastSignature) return;
+
+            // Новые траты, пришедшие не из этой вкладки (бот, приложение), — подсветим.
+            if (allData.length > 0) {
+                const known = new Set(allData.map((e) => e.id));
+                data.forEach((e) => { if (!known.has(e.id)) flashIds.add(e.id); });
+            }
+            // Траты, для которых ИИ уже прислал категорию, — убираем из ожидания и подсвечиваем.
+            data.forEach((e) => {
+                if (pendingIds.has(e.id) && e.categoryGroup) { pendingIds.delete(e.id); flashIds.add(e.id); }
+            });
+
+            lastSignature = signature;
+            allData = data;
+            budgetValue = budget;
             renderBudget();
             applyView();
         } catch (e) {
-            if (e.message.includes('401')) return;
+            if (e.message.includes('401') || silent) return;
             listEl.innerHTML = '<div class="empty">Не удалось загрузить траты</div>';
             errorEl.textContent = 'Ошибка сети: ' + e.message;
         }
     }
 
+    // Начать короткий опрос сервера, пока у трат из pendingIds не появится категория от ИИ.
+    function startPolling(maxTries = 12) {
+        pollTries = 0;
+        pollMaxTries = maxTries;
+        clearTimeout(pollTimer);
+        pollTimer = setTimeout(pollTick, 1500);
+    }
+    async function pollTick() {
+        pollTimer = null;
+        await load({ silent: true });
+        // Удалённые/пропавшие траты больше не ждём.
+        const ids = new Set(allData.map((e) => e.id));
+        [...pendingIds].forEach((id) => { if (!ids.has(id)) pendingIds.delete(id); });
+        if (pendingIds.size > 0 && ++pollTries < pollMaxTries) {
+            pollTimer = setTimeout(pollTick, 1500);
+        } else if (pendingIds.size > 0) {
+            // ИИ не ответил (нет ключа, лимит, сеть) — снимаем «ИИ разбирает…», трата останется без категории.
+            pendingIds.clear();
+            lastSignature = '';
+            applyView();
+        }
+    }
+
+    // Фоновое обновление раз в 15 с (траты из бота и приложения появляются сами),
+    // и сразу — когда пользователь возвращается на вкладку.
+    setInterval(() => {
+        if (!document.hidden && getToken() && !appArea.classList.contains('hidden')) load({ silent: true });
+    }, 15000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && getToken() && !appArea.classList.contains('hidden')) load({ silent: true });
+    });
+
     // Пересчитать и перерисовать всё под выбранный период И тег (не бюджет — см. load()).
     function applyView() {
         const data = allData.filter((e) => inPeriod(e.createdAt) && matchesTagFilter(e));
-        renderTotal(data);
+        renderStats(data);
         renderBreakdown(data);
         renderTrend(data);
         renderList(data);
+        flashIds.clear(); // подсветка — один раз
     }
 
     // Относится ли трата к текущему календарному месяцу (для бюджета).
@@ -349,28 +576,30 @@
     function renderBudget() {
         const el = document.getElementById('budget');
         const spent = allData.filter((e) => inCurrentMonth(e.createdAt)).reduce((s, e) => s + e.amount, 0);
+        const monthName = new Date().toLocaleDateString('ru-RU', { month: 'long' });
         if (budgetValue == null) {
-            el.innerHTML = `<div class="topbar"><span class="bd-title">Бюджет на месяц</span>
+            el.innerHTML = `<div class="card-head"><span class="card-title">Бюджет на месяц</span>
                 <button class="linkbtn" id="setBudget">Задать</button></div>
-                <div class="hint">Не задан. Нажми «Задать», чтобы установить лимит.</div>`;
+                <div class="hint" style="margin:0">Не задан. Нажмите «Задать», чтобы установить лимит.</div>`;
         } else {
             const left = budgetValue - spent;
             const over = left < 0;
-            const pct = budgetValue > 0 ? Math.min(100, Math.round(spent / budgetValue * 100)) : 0;
-            const barColor = over ? 'var(--danger)' : 'var(--accent)';
-            const leftText = over ? 'Перерасход: ' + money(-left) + ' ₽' : 'Осталось: ' + money(left) + ' ₽';
-            el.innerHTML = `<div class="topbar"><span class="bd-title">Бюджет на месяц</span>
+            const pct = budgetValue > 0 ? Math.round(spent / budgetValue * 100) : 0;
+            // Цвет полосы: обычный → предупреждение (≥ 90%) → перерасход. Плюс текстом — не только цветом.
+            const barColor = over ? 'var(--danger)' : (pct >= 90 ? '#c98500' : 'var(--accent)');
+            const leftText = over ? `⚠ Перерасход: ${money(-left)} ₽` : `Осталось ${money(left)} ₽`;
+            el.innerHTML = `<div class="card-head"><span class="card-title">Бюджет · ${monthName}</span>
                 <button class="linkbtn" id="setBudget">Изменить</button></div>
-                <div>Потрачено ${money(spent)} из ${money(budgetValue)} ₽</div>
-                <div class="bd-bar" style="margin:8px 0"><div style="width:${pct}%;background:${barColor}"></div></div>
-                <div style="color:${over ? 'var(--danger)' : 'var(--muted)'}">${leftText}</div>`;
+                <div class="budget-big">${money(spent)} ₽ <span>из ${money(budgetValue)} ₽</span></div>
+                <div class="bar"><div style="width:${Math.min(100, pct)}%;background:${barColor}"></div></div>
+                <div class="budget-nums"><span style="color:${over ? 'var(--danger)' : 'inherit'}">${leftText}</span><span>${pct}%</span></div>`;
         }
         document.getElementById('setBudget').addEventListener('click', editBudget);
     }
 
     async function editBudget() {
         const cur = budgetValue == null ? '' : String(budgetValue);
-        const input = prompt('Бюджет на месяц (₽). Оставь пустым, чтобы убрать бюджет:', cur);
+        const input = prompt('Бюджет на месяц (₽). Оставьте пустым, чтобы убрать бюджет:', cur);
         if (input === null) return; // нажали "Отмена"
         const v = input.trim() === '' ? null : parseFloat(input.replace(',', '.'));
         try {
@@ -385,23 +614,37 @@
         }
     }
 
-    function renderTotal(data) {
+    // Три плашки: сумма за период, число трат, в среднем за день.
+    function renderStats(data) {
         const sum = data.reduce((s, e) => s + e.amount, 0);
-        totalEl.innerHTML = `Всего за период: <b>${money(sum)} ₽</b> · ${data.length} трат`;
+        let days = periodDays();
+        if (days == null) { // «Всё» — от первой траты до сегодня
+            const first = data.length ? new Date(data[data.length - 1].createdAt) : new Date();
+            days = Math.max(1, Math.round((startOfToday() - new Date(first.setHours(0, 0, 0, 0))) / 86400000) + 1);
+        }
+        const avg = days > 1 ? Math.round(sum / days) : null;
+        document.getElementById('stats').innerHTML = `
+            <div class="stat"><div class="label">Потрачено</div><div class="value">${money(sum)} ₽</div></div>
+            <div class="stat"><div class="label">Трат</div><div class="value">${data.length}</div></div>
+            <div class="stat"><div class="label">В среднем за день</div><div class="value">${avg == null ? '—' : money(avg) + ' ₽'}</div></div>`;
     }
 
-    // Разбивка по обобщённым категориям (от ИИ): кольцевая диаграмма + легенда.
-    function renderBreakdown(data) {
-        if (data.length === 0) { breakdownEl.classList.add('hidden'); return; }
-        breakdownEl.classList.remove('hidden');
-        const total = data.reduce((s, e) => s + e.amount, 0);
+    // Суммы по обобщённым категориям (от ИИ), по убыванию.
+    function groupSums(data) {
         const map = {};
         data.forEach((e) => {
             const g = e.categoryGroup || 'без категории';
             map[g] = (map[g] || 0) + e.amount;
         });
-        // Все группы (их не больше ~10), по убыванию — чтобы доли складывались в целое кольцо.
-        const groups = Object.entries(map).sort((a, b) => b[1] - a[1]);
+        return Object.entries(map).sort((a, b) => b[1] - a[1]);
+    }
+
+    // Разбивка по обобщённым категориям: кольцевая диаграмма + легенда.
+    function renderBreakdown(data) {
+        if (data.length === 0) { breakdownEl.classList.add('hidden'); return; }
+        breakdownEl.classList.remove('hidden');
+        const total = data.reduce((s, e) => s + e.amount, 0);
+        const groups = groupSums(data);
 
         // Кольцо через conic-gradient: доли идут подряд.
         let acc = 0;
@@ -412,18 +655,18 @@
             return `${catColor(g)} ${from}% ${to}%`;
         }).join(', ');
 
-        // Легенда: цветной маркер + название + сумма и доля.
+        // Легенда: цветной маркер + значок + название + сумма и доля (цвет — не единственный признак).
         const legend = groups.map(([g, sum]) => {
             const pct = total > 0 ? Math.round(sum / total * 100) : 0;
             return `<div class="bd-row"><div class="bd-head">
-                <span><span class="dot" style="background:${catColor(g)}"></span>${escapeHtml(g)}</span>
+                <span><span class="dot" style="background:${catColor(g)}"></span>${catIcon(g === 'без категории' ? null : g)} ${escapeHtml(g)}</span>
                 <span>${money(sum)} ₽ · ${pct}%</span></div></div>`;
         }).join('');
 
-        breakdownEl.innerHTML = `<div class="topbar"><span class="bd-title">По категориям</span>
-            <button class="linkbtn" id="reclassifyBtn" title="Определить категории через ИИ">↻ ИИ</button></div>
+        breakdownEl.innerHTML = `<div class="card-head"><span class="card-title">По категориям</span>
+            <button class="linkbtn" id="reclassifyBtn" title="Определить категории через ИИ для трат без категории">↻ ИИ</button></div>
             <div class="donut" id="donut" style="background: conic-gradient(${stops})">
-                <div class="donut-hole"><span>${money(total)} ₽</span></div>
+                <div class="donut-hole"><b>${money(total)} ₽</b><small>за период</small></div>
             </div>
             ${legend}`;
         document.getElementById('reclassifyBtn').addEventListener('click', reclassify);
@@ -431,10 +674,8 @@
     }
 
     // Наведение на кольцевую диаграмму: conic-gradient рисует секторы одной заливкой без
-    // отдельных DOM-элементов, поэтому обычный title на каждый сектор не повесить — считаем
-    // угол курсора от центра вручную и сравниваем с границами долей (те же проценты, что
-    // ушли в conic-gradient). conic-gradient идёт по часовой стрелке от 12 часов — так же
-    // считаем и угол наведения.
+    // отдельных DOM-элементов, поэтому считаем угол курсора от центра вручную и сравниваем
+    // с границами долей. conic-gradient идёт по часовой стрелке от 12 часов — так же и угол.
     function attachDonutHover(groups, total) {
         const donutEl = document.getElementById('donut');
         const tip = document.getElementById('donutTip');
@@ -445,16 +686,13 @@
             const to = total > 0 ? acc / total * 360 : 0;
             return { group: g, sum, from, to };
         });
-        // Сложение долей по очереди (acc) не всегда бит-в-бит совпадает с total, посчитанным
-        // отдельно (сложение чисел с плавающей точкой не ассоциативно) — последняя граница
-        // могла оказаться чуть меньше 360° (например, 359.99999999999994). На шве в 12 часов
-        // это давало то пропадающую, то мигающую подсказку. Последняя граница всегда должна
-        // замыкать круг ровно на 360°.
+        // Сумма с плавающей точкой может не дотянуть до 360° (359.99999…) — на шве в 12 часов
+        // подсказка мигала бы. Последняя граница всегда замыкает круг ровно на 360°.
         if (sectors.length > 0) sectors[sectors.length - 1].to = 360;
 
         donutEl.addEventListener('mousemove', (ev) => {
             const rect = donutEl.getBoundingClientRect();
-            const scale = rect.width / 170; // диаграмма всегда 170px, но на всякий случай пересчитываем
+            const scale = rect.width / 170;
             const dx = ev.clientX - (rect.left + rect.width / 2);
             const dy = ev.clientY - (rect.top + rect.height / 2);
             const dist = Math.hypot(dx, dy);
@@ -496,13 +734,17 @@
         }
     }
 
-    // Попросить сервер проставить категории тратам, у которых их ещё нет (через ИИ).
+    // Попросить сервер проставить категории тратам, у которых их ещё нет (через ИИ),
+    // и следить за результатом в реальном времени.
     async function reclassify() {
         try {
             const res = await apiFetch('/api/reclassify', { method: 'POST' });
             const r = res.ok ? await res.json() : { pending: 0 };
-            errorEl.textContent = `ИИ обрабатывает ${r.pending} трат без категории… обновлю через несколько секунд.`;
-            setTimeout(load, 5000);
+            if (!r.pending) { toast('Все траты уже разобраны ИИ ✓'); return; }
+            allData.filter((e) => !e.categoryGroup).forEach((e) => pendingIds.add(e.id));
+            lastSignature = ''; applyView();
+            toast(`ИИ разбирает ${r.pending} трат…`);
+            startPolling(Math.max(12, r.pending * 2)); // на сервере пауза 300 мс между тратами
         } catch (e) {
             if (!e.message.includes('401')) errorEl.textContent = 'Не удалось запустить: ' + e.message;
         }
@@ -519,7 +761,6 @@
         const today0 = startOfToday();
 
         if (currentPeriod === 'all') {
-            // По календарным месяцам, от первого месяца с тратами до текущего.
             const map = {};
             let min = dated[0].d;
             dated.forEach((x) => {
@@ -531,7 +772,7 @@
             let y = min.getFullYear(), m = min.getMonth();
             const endY = today0.getFullYear(), endM = today0.getMonth();
             while (y < endY || (y === endY && m <= endM)) {
-                const label = String(m + 1).padStart(2, '0') + '.' + String(y % 100).padStart(2, '0');
+                const label = pad(m + 1) + '.' + pad(y % 100);
                 bars.push({ label, amount: map[y + '-' + m] || 0 });
                 m++; if (m > 11) { m = 0; y++; }
             }
@@ -576,42 +817,108 @@
         const peakText = peak && peak.amount > 0
             ? `Пик: ${money(peak.amount)} ₽ (${escapeHtml(peak.label)})` : '';
 
-        el.innerHTML = `<div class="bd-title">По времени</div>
-            <div class="hint" style="margin-top:0">${peakText}</div>
+        el.innerHTML = `<div class="card-head" style="margin-bottom:0"><span class="card-title">По времени</span>
+            <span class="hint" style="margin:0">${peakText}</span></div>
             <div class="trend-bars">${barsHtml}</div>
             <div class="trend-labels">${labelsHtml}</div>`;
     }
 
-    function renderList(data) {
-        if (data.length === 0) {
-            listEl.innerHTML = '<div class="empty">За этот период трат нет.</div>';
-            return;
-        }
-        listEl.innerHTML = data.map((e) => `
-            <div class="row">
+    // Одна строка траты. showDate — в виде «по категориям» показываем дату, в виде «по дням» — только время.
+    function rowHtml(e, showDate) {
+        const g = e.categoryGroup;
+        const color = g ? catColor(g) : catColor(null);
+        let groupChip;
+        if (g) groupChip = `<span class="chip">${escapeHtml(g)}</span>`;
+        else if (pendingIds.has(e.id)) groupChip = `<span class="chip ai">✨ ИИ разбирает…</span>`;
+        else groupChip = `<span class="chip">без категории</span>`;
+        return `
+            <div class="row${flashIds.has(e.id) ? ' flash' : ''}">
+                <div class="icon" style="background:color-mix(in srgb, ${color} 18%, transparent)">${catIcon(g)}</div>
                 <div class="info">
                     <div class="cat">${escapeHtml(e.category)}</div>
-                    <div class="date">${fmtDate(e.createdAt)}${e.categoryGroup ? ' · ' + escapeHtml(e.categoryGroup) : ''}${e.tag ? ' · #' + escapeHtml(e.tag) : ''}${e.note ? ' · ' + escapeHtml(e.note) : ''}</div>
+                    <div class="meta">
+                        <span>${showDate ? fmtDateTime(e.createdAt) : fmtTime(e.createdAt)}</span>
+                        ${showDate ? '' : groupChip}
+                        ${e.tag ? `<span class="chip tag">#${escapeHtml(e.tag)}</span>` : ''}
+                        ${e.note ? `<span>${escapeHtml(e.note)}</span>` : ''}
+                    </div>
                 </div>
                 <div class="amt">${money(e.amount)} ₽</div>
-                <button class="edit" title="Изменить" data-id="${e.id}">✎</button>
-                <button class="del" title="Удалить" data-id="${e.id}">✕</button>
-            </div>
-        `).join('');
+                <div class="actions">
+                    <button class="edit" title="Изменить" data-id="${e.id}">✎</button>
+                    <button class="del" title="Удалить" data-id="${e.id}">✕</button>
+                </div>
+            </div>`;
+    }
 
-        listEl.querySelectorAll('.del').forEach((btn) => {
-            btn.addEventListener('click', () => del(btn.dataset.id));
+    function renderList(data) {
+        if (data.length === 0) {
+            listEl.innerHTML = tagFilter
+                ? `<div class="empty">По запросу «${escapeHtml(tagFilter)}» за этот период ничего не найдено.</div>`
+                : '<div class="empty">За этот период трат нет.</div>';
+            return;
+        }
+        listEl.innerHTML = groupBy === 'category' ? listByCategory(data) : listByDay(data);
+
+        listEl.querySelectorAll('.del').forEach((btn) => btn.addEventListener('click', () => del(btn.dataset.id)));
+        listEl.querySelectorAll('.edit').forEach((btn) => btn.addEventListener('click', () => editExpense(btn.dataset.id)));
+        const more = document.getElementById('moreBtn');
+        if (more) more.addEventListener('click', () => { visibleDays += 14; renderList(data); });
+    }
+
+    // Вид «по дням»: заголовок дня с суммой, под ним траты этого дня.
+    function listByDay(data) {
+        const days = [];
+        const index = {};
+        data.forEach((e) => {
+            const k = dayKey(e.createdAt);
+            if (!(k in index)) { index[k] = days.length; days.push({ label: dayLabel(e.createdAt), items: [], sum: 0 }); }
+            const day = days[index[k]];
+            day.items.push(e); day.sum += e.amount;
         });
-        listEl.querySelectorAll('.edit').forEach((btn) => {
-            btn.addEventListener('click', () => editExpense(btn.dataset.id));
+        const shown = days.slice(0, visibleDays);
+        const html = shown.map((d) => `
+            <div class="group">
+                <div class="day-head"><span>${escapeHtml(d.label)}</span><b>${money(d.sum)} ₽</b></div>
+                ${d.items.map((e) => rowHtml(e, false)).join('')}
+            </div>`).join('');
+        const rest = days.length - shown.length;
+        return html + (rest > 0 ? `<button class="more" id="moreBtn" type="button">Показать ещё (${rest} дн.)</button>` : '');
+    }
+
+    // Вид «по категориям»: раскрывающиеся группы с суммой, долей и тратами внутри.
+    function listByCategory(data) {
+        const total = data.reduce((s, e) => s + e.amount, 0);
+        const byGroup = {};
+        data.forEach((e) => {
+            const g = e.categoryGroup || 'без категории';
+            (byGroup[g] = byGroup[g] || []).push(e);
         });
+        return groupSums(data).map(([g, sum]) => {
+            const items = byGroup[g];
+            const pct = total > 0 ? Math.round(sum / total * 100) : 0;
+            const color = catColor(g);
+            return `
+            <details class="cgroup">
+                <summary>
+                    <div class="icon" style="background:color-mix(in srgb, ${color} 18%, transparent)">${catIcon(g === 'без категории' ? null : g)}</div>
+                    <div class="info">
+                        <div class="name">${escapeHtml(g)}</div>
+                        <div class="bar"><div style="width:${pct}%;background:${color}"></div></div>
+                    </div>
+                    <div class="sum"><b>${money(sum)} ₽</b><small>${pct}% · ${items.length} трат</small></div>
+                    <span class="chev">›</span>
+                </summary>
+                <div class="inner">${items.map((e) => rowHtml(e, true)).join('')}</div>
+            </details>`;
+        }).join('');
     }
 
     // Правка траты: спрашиваем новую категорию и сумму, шлём PUT (категорию ИИ пересчитываем).
     async function editExpense(id) {
         const e = allData.find((x) => x.id === id);
         if (!e) return;
-        const category = prompt('Категория:', e.category);
+        const category = prompt('Что купили:', e.category);
         if (category === null) return;
         const amountStr = prompt('Сумма:', String(e.amount));
         if (amountStr === null) return;
@@ -632,7 +939,9 @@
                 }),
             });
             if (!res.ok) throw new Error('HTTP ' + res.status);
-            load();
+            pendingIds.add(id); // сервер заново отдаст трату ИИ — ждём новую категорию
+            await load();
+            startPolling();
         } catch (err) {
             if (!err.message.includes('401')) errorEl.textContent = 'Не удалось изменить: ' + err.message;
         }
@@ -660,24 +969,35 @@
         try {
             const res = await apiFetch(`${API}/${id}`, { method: 'DELETE' });
             if (!res.ok && res.status !== 204) throw new Error('HTTP ' + res.status);
+            pendingIds.delete(id);
             load();
+            toast('Трата удалена');
         } catch (e) {
             if (!e.message.includes('401')) errorEl.textContent = 'Не удалось удалить: ' + e.message;
         }
     }
 
     // --- Обработчики ---
-    // Фильтр по тегу — чисто клиентский (applyView() пересчитывает уже загруженные allData),
-    // сеть не трогаем, поэтому без debounce: пересчёт списка мгновенный на любой раскладке.
+    // Фильтр по тегу — чисто клиентский (applyView() пересчитывает уже загруженные allData).
     document.getElementById('tagFilter').addEventListener('input', (ev) => {
         tagFilter = ev.target.value.trim();
+        visibleDays = 7;
         applyView();
     });
 
     document.querySelectorAll('#periods button').forEach((btn) => {
         btn.addEventListener('click', () => {
             currentPeriod = btn.dataset.period;
+            visibleDays = 7;
             document.querySelectorAll('#periods button').forEach((b) => b.classList.toggle('active', b === btn));
+            applyView();
+        });
+    });
+
+    document.querySelectorAll('#groupBy button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            groupBy = btn.dataset.group;
+            document.querySelectorAll('#groupBy button').forEach((b) => b.classList.toggle('active', b === btn));
             applyView();
         });
     });
@@ -705,7 +1025,7 @@
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
             setToken(data.token);
-            alert('Аккаунт создан! Твой токен (сохрани его — он нужен для входа в приложении и связи с ботом):\n\n' + data.token);
+            alert('Аккаунт создан! Ваш токен (сохраните его — он нужен для входа в приложении и связи с ботом):\n\n' + data.token);
             showApp();
             load();
         } catch (e) {
@@ -734,18 +1054,22 @@
         }
         const btn = document.getElementById('addBtn');
         btn.disabled = true;
+        const id = newId();
         try {
             const res = await apiFetch(API, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ amount, category, note: noteRaw || null, tag: tagRaw || null, id: newId() }),
+                body: JSON.stringify({ amount, category, note: noteRaw || null, tag: tagRaw || null, id }),
             });
             if (!res.ok) throw new Error('HTTP ' + res.status);
-            document.getElementById('category').value = '';
-            document.getElementById('amount').value = '';
-            document.getElementById('note').value = '';
-            document.getElementById('tag').value = '';
-            load();
+            const saved = await res.json();
+            ['category', 'amount', 'note', 'tag'].forEach((f) => { document.getElementById(f).value = ''; });
+            document.getElementById('category').focus();
+            // Новую трату подсвечиваем и ждём, пока ИИ определит её категорию.
+            if (!saved.categoryGroup) pendingIds.add(saved.id);
+            flashIds.add(saved.id);
+            await load();
+            if (pendingIds.size > 0) startPolling();
         } catch (e) {
             if (!e.message.includes('401')) errorEl.textContent = 'Не удалось добавить: ' + e.message;
         } finally {
