@@ -60,6 +60,8 @@ private fun ApplicationCall.userId(): UUID =
 fun Application.module() {
     // Плагин: превращает наши классы в JSON и обратно.
     install(ContentNegotiation) { json() }
+    // Единый формат ошибок API (ApiErrors.kt, CONTRIBUTING.md раздел 2.2).
+    configureErrorHandling()
 
     // Авторизация по токену: находим пользователя, чей токен пришёл в заголовке
     // "Authorization: Bearer <token>". Нашли — пускаем как этого пользователя; нет — 401.
@@ -116,8 +118,9 @@ private fun Route.apiRoutes() {
         val sinceRaw = call.request.queryParameters["since"]
         val since = sinceRaw?.takeIf { it.isNotBlank() }?.let {
             runCatching { java.time.LocalDateTime.parse(it) }.getOrNull()
-                ?: return@get call.respond(
+                ?: return@get call.respondError(
                     HttpStatusCode.BadRequest,
+                    ApiErrorCode.INVALID_SINCE,
                     "Некорректный since: нужен момент времени вида 2026-08-12T10:00:00",
                 )
         }
@@ -152,24 +155,29 @@ private fun Route.apiRoutes() {
         val userId = call.userId()
         val uuid = runCatching { UUID.fromString(call.parameters["id"]) }.getOrNull()
         if (uuid == null) {
-            call.respond(HttpStatusCode.BadRequest, "Некорректный id")
+            call.respondError(HttpStatusCode.BadRequest, ApiErrorCode.INVALID_ID, "Некорректный id траты")
             return@delete
         }
         val removed = ExpenseRepository.delete(userId, uuid)
-        call.respond(if (removed) HttpStatusCode.NoContent else HttpStatusCode.NotFound)
+        if (removed) {
+            call.respond(HttpStatusCode.NoContent)
+        } else {
+            // Чужая трата — тоже 404: не подсказываем, что такой id вообще существует.
+            call.respondError(HttpStatusCode.NotFound, ApiErrorCode.NOT_FOUND, "Трата не найдена")
+        }
     }
 
     put("/api/expenses/{id}") {
         val userId = call.userId()
         val uuid = runCatching { UUID.fromString(call.parameters["id"]) }.getOrNull()
         if (uuid == null) {
-            call.respond(HttpStatusCode.BadRequest, "Некорректный id")
+            call.respondError(HttpStatusCode.BadRequest, ApiErrorCode.INVALID_ID, "Некорректный id траты")
             return@put
         }
         val body = call.receive<UpdateExpense>()
         val updated = ExpenseRepository.updateExpense(userId, uuid, body.amount, body.category, body.note, body.categoryGroup, body.tag)
         if (updated == null) {
-            call.respond(HttpStatusCode.NotFound)
+            call.respondError(HttpStatusCode.NotFound, ApiErrorCode.NOT_FOUND, "Трата не найдена")
             return@put
         }
         if (body.categoryGroup == null) {

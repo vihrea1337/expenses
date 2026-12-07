@@ -109,3 +109,17 @@ data class UserResponse(val token: String, val name: String)
 /** Ответ /api/me: кто я. */
 @Serializable
 data class MeResponse(val name: String)
+
+/**
+ * Единый формат ошибки API (см. CONTRIBUTING.md, раздел «Обработка ошибок»).
+ * Любой неуспешный ответ /api/… приходит с таким телом.
+ *
+ * @property error машинный код в snake_case (`invalid_id`, `not_found`…) — по нему клиент
+ *   может решать, что делать, не разбирая русский текст;
+ * @property message понятное человеку описание на русском — можно сразу показать пользователю.
+ */
+@Serializable
+data class ErrorResponse(
+    val error: String,
+    val message: String,
+)

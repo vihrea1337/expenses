@@ -40,6 +40,8 @@ dependencies {
     implementation("io.ktor:ktor-serialization-kotlinx-json")
     // Авторизация: проверка токена (Bearer) на защищённых ручках /api/*.
     implementation("io.ktor:ktor-server-auth")
+    // StatusPages — общий обработчик ошибок: исключения и «голые» 401/404 → JSON ErrorResponse.
+    implementation("io.ktor:ktor-server-status-pages")
     // Логгер — чтобы видеть, что происходит на сервере.
     implementation("ch.qos.logback:logback-classic:1.5.12")
 
