@@ -1,0 +1,28 @@
+# Единые настройки редактора для всей команды (см. CONTRIBUTING.md, раздел «Стиль кода»).
+# Android Studio / IntelliJ IDEA читают этот файл автоматически.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{kt,kts}]
+max_line_length = 120
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+ij_kotlin_name_count_to_use_star_import = 2147483647
+ij_kotlin_name_count_to_use_star_import_for_members = 2147483647
+
+[*.{yml,yaml,json,html,css,js}]
+indent_size = 2
+
+[*.md]
+# В Markdown два пробела в конце строки — это перенос строки, их не трогаем.
+trim_trailing_whitespace = false
+
+[*.{bat,cmd}]
+end_of_line = crlf
