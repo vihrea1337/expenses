@@ -173,6 +173,7 @@ groq.api.key=<ключ Groq>
 - [`docs/deploy.md`](docs/deploy.md) — как развёрнут бэкенд на VPS.
 - [`CHANGELOG.md`](CHANGELOG.md) — история версий.
 - [`SECURITY.md`](SECURITY.md) — модель доступа, секреты, известные слабые места.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — правила команды: стиль кода, обработка ошибок, ветки и Pull Request.
 - Страницы для пользователей (отдаёт сам бэкенд, `backend/src/main/resources/static/`):
   `/install.html` — установка, `/privacy.html` — конфиденциальность, `/terms.html` — условия.
 - [`docs/backup.md`](docs/backup.md) — бэкапы базы данных (pg_dump, cron).
